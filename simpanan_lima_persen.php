@@ -2,6 +2,9 @@
 /**
  * Menu Transaksi > Setoran 5 Persen langkah 1: cari kelompok (calon_loan berstatus MURAB, os > 0) di unit user,
  * lalu pilih anggota di yra_list_lima_persen.php. Perilaku dan pesan sama dengan versi lama.
+ * 2026-12-03 (perintah user, §114): akad Musyarakah ikut (status_app MURAB atau MUSYAROKAH, sama dengan
+ * Cetak Tabungan 5%). Dulu hanya MURAB, sehingga kelompok Musyarakah tidak pernah muncul.
+ * Pesan bila kelompok tidak tampil kini menyebut sebabnya (dulu selalu "Kelompok sudah dilakukan realisasi").
  */
 require_once __DIR__ . '/inc/tampilan.php';
 session_start();
@@ -27,13 +30,37 @@ if (!empty($_POST['search'])) {
     } else {
         $hasil = db_semua("select count(no_anggota)as noa,unit,kelompok.nama_kel,calon_loan.cao,tgl_wakalah from calon_loan
             left join kelompok on kelompok.code_kel = calon_loan.code_kel
-            where calon_loan.code_kel =? AND calon_loan.unit=? AND os > 0 and status_app ='MURAB'
+            where calon_loan.code_kel =? AND calon_loan.unit=? AND os > 0 and status_app in ('MURAB','MUSYAROKAH')
             group by unit order by unit", 'ss', $kelompok, (string) $branch);
     }
     // versi lama juga memeriksa hasil saat kelompok kosong, sehingga pesan kedua ini ikut tampil
-    if (!$hasil) {
+    if (!$hasil && empty($kelompok)) {
         // variabel $nopen di pesan versi lama tidak pernah diisi
         $pesan[] = "<script>alert ('Maaf...,Kelompok  sudah dilakukan realisasi!!!'); </script>";
+        $pesan[] = "<script language='javascript'>document.location.href='simpanan_lima_persen.php' </script>";
+    } elseif (!$hasil) {
+        // 2026-12-03 (perintah user, §114): sebab kelompok tidak tampil (dulu selalu "sudah dilakukan realisasi")
+        $status_ada = db_semua("select status_app, count(*) as n, sum(os > 0) as ada_os from calon_loan
+            where code_kel = ? and unit = ? group by status_app order by status_app", 'ss', $kelompok, (string) $branch);
+        if ($status_ada) {
+            $rinci = array();
+            $menunggu_wakalah = false;
+            foreach ($status_ada as $s) {
+                $rinci[] = ($s['status_app'] === '' || $s['status_app'] === null ? '(kosong)' : $s['status_app']) . ' ' . $s['n'] . ' anggota';
+                if (in_array($s['status_app'], array('PENDING', 'APPROVE'), true)) {
+                    $menunggu_wakalah = true;
+                }
+            }
+            $teks = 'Maaf, kelompok ' . $kelompok . ' belum bisa disetor 5%.' . "\n" . 'Status calon pembiayaan: ' . implode(', ', $rinci) . '.'
+                . "\n" . 'Setoran 5% hanya untuk calon pembiayaan berstatus MURAB (Wakalah sudah direalisasi) atau MUSYAROKAH dengan sisa pembiayaan > 0.'
+                . ($menunggu_wakalah ? "\n" . 'Murabahah berstatus PENDING/APPROVE: Wakalah belum direalisasi.' : '');
+        } elseif (db_satu('select code_kel from kelompok where code_kel = ?', 's', $kelompok)) {
+            $teks = 'Maaf, kelompok ' . $kelompok . ' tidak punya calon pembiayaan di unit Anda' . "\n"
+                . '(belum ada Pengajuan, atau pembiayaannya sudah direalisasi).';
+        } else {
+            $teks = 'Maaf, kelompok ' . $kelompok . ' tidak ditemukan.';
+        }
+        $pesan[] = '<script>alert(' . json_encode($teks) . ');</script>';
         $pesan[] = "<script language='javascript'>document.location.href='simpanan_lima_persen.php' </script>";
     }
 }

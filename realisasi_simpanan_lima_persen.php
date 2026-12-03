@@ -7,6 +7,8 @@
  * Perbaikan 2026-11-20 (perintah user, §14): hanya CIF yang ada di daftar (calon_loan MURAB, os > 0, unit user) yang
  * diproses; CIF lain dilewati dan disebut di pesan. Dulu CIF yang tidak ada di calon_loan (POST diubah) tetap dicatat
  * pokok 50.000 + jurnal dengan unit/norek kosong, dan CIF unit lain ikut diproses.
+ * 2026-12-03 (perintah user, §114): akad Musyarakah ikut (status_app MURAB atau MUSYAROKAH, sama dengan
+ * Cetak Tabungan 5%). Dulu hanya MURAB, sehingga kelompok Musyarakah tidak pernah muncul.
  */
 date_default_timezone_set('Asia/Jakarta');
 require_once __DIR__ . '/inc/notif.php';
@@ -66,11 +68,11 @@ if ($cekbox) {
 			$value = (string) $value;
 			$kode_tr=5;
 			$kode_tr=acakangkahuruf($kode_tr);
-		     // 2026-11-20: syarat sama dengan daftar yra_list_lima_persen.php (MURAB, os > 0, unit user)
+		     // 2026-11-20: syarat sama dengan daftar yra_list_lima_persen.php (MURAB/MUSYAROKAH sejak 2026-12-03, os > 0, unit user)
 		     $row = db_satu("select DATE_ADD(tgl_wakalah,INTERVAL 7 DAY) as tgl_murab,maturity_date,calon_loan.buss_date,calon_loan.code_kel,calon_loan.no_anggota,calon_loan.Cust_Short_name,	calon_loan.Deal_type,suffix,bagi_hasil,Tenor,Plafond,os,angsuran,pokok,ijaroh,bulat,ke,usaha,calon_loan.unit,tgl_wakalah,hari,calon_loan.cao,calon_loan.USERID,calon_loan.status,calon_loan.cif
 			 from calon_loan
 			 left join anggota on anggota.cif = calon_loan.cif
-			 WHERE calon_loan.cif =? AND calon_loan.unit = ? AND os > 0 AND status_app = 'MURAB'", 'ss', $value, $unit_user);
+			 WHERE calon_loan.cif =? AND calon_loan.unit = ? AND os > 0 AND status_app in ('MURAB','MUSYAROKAH')", 'ss', $value, $unit_user);
 			if (!$row) { $dilewati[] = $value; continue; }
 			$no_anggota=$row ? $row['no_anggota'] : null;
             $nama=$row ? $row['Cust_Short_name'] : null;

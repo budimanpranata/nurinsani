@@ -2,6 +2,8 @@
 /**
  * Setoran 5 Persen langkah 2: daftar anggota kelompok (calon_loan MURAB, os > 0) beserta simpanan 5% dari plafond,
  * lalu yang dipilih diproses di realisasi_simpanan_lima_persen.php. Perilaku sama dengan versi lama.
+ * 2026-12-03 (perintah user, §114): akad Musyarakah ikut (status_app MURAB atau MUSYAROKAH, sama dengan
+ * Cetak Tabungan 5%). Dulu hanya MURAB, sehingga kelompok Musyarakah tidak pernah muncul.
  */
 require_once __DIR__ . '/inc/tampilan.php';
 session_start();
@@ -25,7 +27,7 @@ $r_unit = db_satu("select kode_branch from user where userid =?", 's', (string) 
 $unit_user = $r_unit ? (string) $r_unit['kode_branch'] : '';
 $data_anggota = array();
 if ($code_kel) {
-    $data_anggota = db_semua("Select * from calon_loan where code_kel=? and os > 0 and status_app ='MURAB' and unit = ?", 'ss', $code_kel, $unit_user);
+    $data_anggota = db_semua("Select * from calon_loan where code_kel=? and os > 0 and status_app in ('MURAB','MUSYAROKAH') and unit = ?", 'ss', $code_kel, $unit_user);
 }
 $tot_pla = 0;
 $tot_angsuran = 0;
