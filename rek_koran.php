@@ -418,6 +418,12 @@ if (isset($_POST['search'])) {
         }
     }
     // versi lama: jenis 02 (Pembiayaan) dan nilai lain tidak menghasilkan apa-apa selain halaman form
+    if ($pilih === '02' && !empty($norek)) {
+        // 2026-11-22 (perintah user, PEKERJAAN_TERTUNDA §29 pilihan B): opsi tetap ada, tetapi kini diberi penjelasan
+        // (dulu hanya kembali ke form tanpa pesan)
+        $pesan[] = "<script>alert('Jenis Pembiayaan belum tersedia, gunakan Kartu Angsuran (03).');</script>";
+        $pesan[] = "<script language='javascript'>document.location.href='rek_koran.php'</script>";
+    }
 }
 
 halaman_awal('Rekap Mutasi');
