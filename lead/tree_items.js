@@ -16,6 +16,7 @@ var TREE_ITEMS = [
 		
 		],
 ['koreksi','m_tagih.php'],
+['Data AO','ao.php'],
 ['Setup Tanggal','../param_tgl.php'],
 
 			['Ganti Password','../Gantipass.php'],
