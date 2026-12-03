@@ -161,7 +161,9 @@ if ($jenis_akad === 'MURAB') {
     $maturity_date = $d ? $d['maturity_date'] : '';
     $next_schedule = ''; // versi lama: variabel ini tidak pernah terisi
 
-    $anggota = $unit . $cif . '0' . $suffix;
+    // 2026-12-03 (perintah user): 2 digit terakhir No Rek = sufix 2 digit. Dulu '0' . sufix, sehingga sufix >= 10 jadi 3 digit
+    // (mis. ...010); sufix 1-9 hasilnya sama dengan dulu (...01 s.d. ...09).
+    $anggota = $unit . $cif . str_pad((string) $suffix, 2, '0', STR_PAD_LEFT);
     jalankan($db, 'UPDATE calon_loan SET no_anggota = ? WHERE cif = ?', 'ss', $anggota, $cif);
     jalankan($db, "UPDATE anggota SET status = 'CALON_ANGGOTA' WHERE cif = ?", 's', $cif);
 
@@ -206,6 +208,13 @@ if ($jenis_akad === 'MURAB') {
         'ssssdddssdsss', $pla, $akad, $maturity_date1, $akad, $angsuran, $angsuran_pokok, $ijaroh,
         $pla, $akad, $uang, $hari, $tenor, $cif);
     jalankan($db, "UPDATE calon_loan SET status = 'CALON_ANGGOTA', status_app = 'MUSYAROKAH' WHERE cif = ?", 's', $cif);
+    // 2026-12-03 (perintah user): dulu No Rek (no_anggota) tetap No Rek pembiayaan lama walau sufix sudah +1
+    // (mis. sufix 3, No Rek ...02); kini 2 digit terakhir No Rek = sufix baru, awalan No Rek tidak diubah.
+    $d = satu_baris($db, 'SELECT no_anggota, suffix FROM calon_loan WHERE cif = ?', 's', $cif);
+    if ($d && ctype_digit((string) $d['suffix']) && strlen((string) $d['no_anggota']) > 2) {
+        jalankan($db, 'UPDATE calon_loan SET no_anggota = ? WHERE cif = ?', 'ss',
+            substr((string) $d['no_anggota'], 0, -2) . str_pad((string) $d['suffix'], 2, '0', STR_PAD_LEFT), $cif);
+    }
     jalankan($db, 'UPDATE nisbah SET nisbah = ?, omzet = ? WHERE cif = ?', 'dds', $nisbah, $omzet, $cif);
 
     $_SESSION['info'] = 'Musarokah sukses di input';
