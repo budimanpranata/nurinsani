@@ -75,7 +75,7 @@ $ambilunit=db_query($con,"select unit from loan where os > 0 group by unit order
 while($row_hit_mut=db_fetch_array($ambilunit)){
     $unit=$row_hit_mut['unit'];
     if (!hitung_kolektabilitas($unit, $tgl)) {
-        echo "GAGAL hitung kolektabilitas unit $unit (dibatalkan, gol tetap hasil sebelumnya)\n";
+        echo "GAGAL hitung kolektibilitas unit $unit (dibatalkan, gol tetap hasil sebelumnya)\n";
     }
 }
 

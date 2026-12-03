@@ -1,6 +1,6 @@
 <?php require_once __DIR__ . '/../koneksi_db.php';
 /**
- * Report > PPAP > Rekap (PDF): rekap kolektabilitas pembiayaan unit, bagian MURABAHAH (status_app bukan MUSYAROKAH) dan
+ * Report > PPAP > Rekap (PDF): rekap kolektibilitas pembiayaan unit, bagian MURABAHAH (status_app bukan MUSYAROKAH) dan
  * MUSYARAKAH, per golongan (gol 1 Lancar, 2 Kurang Lancar, 3 Diragukan, 4 Macet): jumlah debitur, plafond, saldo pinjaman
  * (os - saldo_margin), PPAP (0,5% / 10% / 50% / 100% saldo, dibulatkan ke bawah per baris; total = jumlah tanpa pembulatan).
  * Query, angka, dan tata letak sama dengan versi lama, kecuali (2026-11-21, perintah user, PEKERJAAN_TERTUNDA §27 A6):
@@ -57,7 +57,7 @@ $pdf->MultiCell(0, 5, 'KOPERASI SIMPAN PINJAM DAN PEMBIAYAAN SYARIAH NUR INSANI 
 $pdf->MultiCell(0, 5, 'ALAMAT ' . $alamat, 0, 'J', 1);
 $pdf->SetFont('Arial', 'BU', 12);
 $pdf->Ln(4);
-$pdf->MultiCell(0, 5, 'REKAP KOLEKTABILITAS PEMBIAYAAN', 0, 'J', 1);
+$pdf->MultiCell(0, 5, 'REKAP KOLEKTIBILITAS PEMBIAYAAN', 0, 'J', 1);
 $pdf->SetFont('Arial', 'B', 12);
 $pdf->MultiCell(0, 5, 'Tanggal ' . $periode, 0, 'J', 1);
 $pdf->Ln(4);
@@ -66,11 +66,11 @@ $nama_gol = array(1 => 'Kredit Lancar', 2 => 'Kredit Kurang Lancar', 3 => 'Kredi
 $tarif = array(1 => 0.5, 2 => 10, 3 => 50, 4 => 100);
 foreach (array('MURABAHAH' => false, 'MUSYARAKAH' => true) as $judul => $musyarakah) {
     $pdf->SetFont('Arial', 'B', 12);
-    $pdf->MultiCell(0, 5, 'KOLEKTABILITAS ' . $judul, 0, 'J', 1);
+    $pdf->MultiCell(0, 5, 'KOLEKTIBILITAS ' . $judul, 0, 'J', 1);
     $pdf->Ln(4);
     $pdf->SetFont('Arial', 'B', 10);
     $pdf->Cell(15, 5, 'No', 1, 0, 'C');
-    $pdf->Cell(55, 5, 'Kelompok Kolektabilitas', 1, 0, 'C');
+    $pdf->Cell(55, 5, 'Kelompok Kolektibilitas', 1, 0, 'C');
     $pdf->Cell(66, 5, 'Jumlah Debitur', 1, 0, 'C');
     $pdf->Cell(44, 5, 'Plafond ', 1, 0, 'C');
     $pdf->Cell(44, 5, 'Saldo Pinjaman', 1, 0, 'C');

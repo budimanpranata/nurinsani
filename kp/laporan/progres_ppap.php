@@ -59,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && $tgl !== '') {
     }
     echo json_encode(array(
         'success' => !$gagal,
-        'message' => $gagal ? 'Perhitungan kolektabilitas gagal untuk unit ' . implode(', ', $gagal) . '; silakan ulangi.' : 'Data berhasil disimpan',
+        'message' => $gagal ? 'Perhitungan kolektibilitas gagal untuk unit ' . implode(', ', $gagal) . '; silakan ulangi.' : 'Data berhasil disimpan',
         'progress' => $_SESSION['progress'],
     ));
 } else {

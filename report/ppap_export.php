@@ -1,6 +1,6 @@
 <?php require_once __DIR__ . '/../koneksi_db.php';
 /**
- * Export kolektabilitas pembiayaan (PPAP) ke .xlsx secara bertahap (pengganti export_npl.php untuk tombol Download di ppap.php).
+ * Export kolektibilitas pembiayaan (PPAP) ke .xlsx secara bertahap (pengganti export_npl.php untuk tombol Download di ppap.php).
  * Empat sheet seperti versi lama: kolek1..kolek4 (loan unit, os > 0, gol 1..4); gol dihitung saat Cari di ppap.php.
  *
  *   POST aksi=mulai              -> hitung jumlah baris tiap kolek, hasil {job, total}
@@ -252,7 +252,7 @@ if ($aksi === 'rakit') {
         'saldo_os' => $jml[3], 'margin' => $jml[4], 'tunggak_pokok' => $jml[5], 'tunggak_margin' => $jml[6],
         'neraca' => $neraca, 'selisih' => $neraca === null ? null : $jml[2] - $neraca);
     jawab_json(array('unduh' => 'ppap_export.php?aksi=unduh&job=' . basename($meta['dir']), 'jumlah' => $jml[0],
-        'ringkasan_kolom' => array(array('nama', 'Kolektabilitas'), array('rekening', 'Rekening'), array('plafond', 'Plafond'),
+        'ringkasan_kolom' => array(array('nama', 'Kolektibilitas'), array('rekening', 'Rekening'), array('plafond', 'Plafond'),
             array('os', 'Saldo Pinjaman'), array('saldo_os', 'Saldo OS'), array('margin', 'Saldo Margin'),
             array('tunggak_pokok', 'Tunggakan Pokok'), array('tunggak_margin', 'Tunggakan Margin'),
             array('neraca', 'Neraca OS (pembanding)'), array('selisih', 'Selisih')),
@@ -264,7 +264,7 @@ if ($aksi === 'unduh') {
     if (!is_file($berkas)) {
         jawab_json(array('pesan' => 'File export belum siap.'), 404);
     }
-    $nama = 'kolektabilitas_' . preg_replace('/[^A-Za-z0-9_-]/', '', $meta['unit']) . '_' . date('Ymd_His') . '.xlsx';
+    $nama = 'kolektibilitas_' . preg_replace('/[^A-Za-z0-9_-]/', '', $meta['unit']) . '_' . date('Ymd_His') . '.xlsx';
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment; filename="' . $nama . '"');
     header('Content-Length: ' . filesize($berkas));

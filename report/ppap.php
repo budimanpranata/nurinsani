@@ -1,12 +1,12 @@
 <?php require_once __DIR__ . '/../koneksi_db.php';
 /**
- * Menu Report > PPAP (kolektabilitas pembiayaan).
- *   Cari     : hitung ulang kolektabilitas (loan.gol) seluruh pembiayaan unit berdasarkan tunggakan dan jatuh tempo
+ * Menu Report > PPAP (kolektibilitas pembiayaan).
+ *   Cari     : hitung ulang kolektibilitas (loan.gol) seluruh pembiayaan unit berdasarkan tunggakan dan jatuh tempo
  *              terhadap tanggal pencarian, lalu tampilkan ringkasan golongan yang dipilih.
- *   Rekap    : PDF rekap kolektabilitas (rekap_ppap.php, tidak diubah).
+ *   Rekap    : PDF rekap kolektibilitas (rekap_ppap.php, tidak diubah).
  *   Download : export .xlsx bertahap 4 sheet (kolek1..kolek4) dengan indikator progres
  *              (report/ppap_export.php, assets/app/export_xlsx.js), pengganti export_npl.php (.xls).
- * Rumus kolektabilitas, isian sesi, dan ringkasan sama dengan versi lama; hanya tampilan, query (prepared statement),
+ * Rumus kolektibilitas, isian sesi, dan ringkasan sama dengan versi lama; hanya tampilan, query (prepared statement),
  * dan cara export yang berubah.
  * Perubahan 2026-10-31 (keputusan user, lihat PEKERJAAN_TERTUNDA.md bagian 27):
  *   - tanggal perhitungan dikunci ke tanggal sistem (versi lama: tanggal bebas diketik user), agar gol hari berjalan
@@ -45,7 +45,7 @@ if ($cari) {
         $pesan[] = "<script>alert('Maaf,.isi Tanggal  !!!');</script>";
         $pesan[] = "<script language='javascript'>document.location.href='ppap.php'</script>";
     } elseif (!hitung_kolektabilitas($unit, $tgl)) {
-        $pesan[] = "<script>alert('Perhitungan kolektabilitas gagal dan dibatalkan; data golongan tidak berubah. Silakan ulangi.');</script>";
+        $pesan[] = "<script>alert('Perhitungan kolektibilitas gagal dan dibatalkan; data golongan tidak berubah. Silakan ulangi.');</script>";
     } else {
         $_SESSION['stgl_npl'] = $tgl;
         $_SESSION['jenis_npl'] = $select;
@@ -69,11 +69,11 @@ halaman_awal('Report PPAP');
         <label for="tgl" class="col-sm-4 col-form-label">Tanggal Perhitungan</label>
         <div class="col-sm-8">
           <input type="date" id="tgl" value="<?php echo h($tgl); ?>" class="form-control form-control-sm" readonly aria-describedby="ket-tgl">
-          <div id="ket-tgl" class="form-text">Tanggal sistem. Kolektabilitas dihitung ulang per tanggal ini dan dilanjutkan oleh proses EOD esok hari.</div>
+          <div id="ket-tgl" class="form-text">Tanggal sistem. Kolektibilitas dihitung ulang per tanggal ini dan dilanjutkan oleh proses EOD esok hari.</div>
         </div>
       </div>
       <div class="row g-2 mb-3">
-        <label for="select" class="col-sm-4 col-form-label">Jenis Kolektabilitas</label>
+        <label for="select" class="col-sm-4 col-form-label">Jenis Kolektibilitas</label>
         <div class="col-sm-8">
           <select name="select" id="select" class="form-select form-select-sm">
             <option>Pilih Salah satu</option>
@@ -125,7 +125,7 @@ halaman_awal('Report PPAP');
   <div class="modal-dialog modal-dialog-centered modal-xl">
     <div class="modal-content">
       <div class="modal-header">
-        <h2 class="modal-title fs-6" id="judul-export">Export Kolektabilitas Pembiayaan</h2>
+        <h2 class="modal-title fs-6" id="judul-export">Export Kolektibilitas Pembiayaan</h2>
       </div>
       <div class="modal-body">
         <div class="progress" role="progressbar" aria-label="Progres export" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height: 1.25rem;">

@@ -1,6 +1,6 @@
 <?php
 /**
- * Hitung ulang kolektabilitas (loan.gol) per unit, rumus menu Report > PPAP unit (report/ppap.php, bagian 27).
+ * Hitung ulang kolektibilitas (loan.gol) per unit, rumus menu Report > PPAP unit (report/ppap.php, bagian 27).
  * Dipakai juga Hitung PPAP kp (kp/laporan/progres_ppap.php) agar rumusnya sama (perintah user 2026-11-03).
  * Membutuhkan koneksi_db.php (db_ni, db_jalankan, db_jumlah_gagal).
  */
@@ -26,7 +26,7 @@ function hitung_kolektabilitas($unit, $tgl)
     return $db->commit();
 }
 
-/** Enam UPDATE kolektabilitas (dipanggil di dalam transaksi). */
+/** Enam UPDATE kolektibilitas (dipanggil di dalam transaksi). */
 function hitung_kolektabilitas_isi($unit, $tgl)
 {
     $unit = (string) $unit;
