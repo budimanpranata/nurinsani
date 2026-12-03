@@ -5,14 +5,14 @@
  *
  *   POST aksi=mulai              -> siapkan saldo awal dan hitung jumlah transaksi, hasil {job, total}
  *   POST aksi=proses&job=...     -> tulis 1000 transaksi berikutnya (urut id) dengan saldo berjalan
- *   POST aksi=rakit&job=...      -> baris TOTAL + sheet Info + rakit .xlsx, hasil {unduh, ringkasan}
+ *   POST aksi=rakit&job=...      -> baris TOTAL + keterangan di atas sheet data + rakit .xlsx, hasil {unduh, ringkasan}
  *   GET  aksi=unduh&job=...      -> kirim file .xlsx lalu hapus file sementara
  *
  * Logika sama dengan versi lama (lihat PEKERJAAN_TERTUNDA.md bagian 28 untuk keanehannya):
  *   - kepala laporan: No/Nama Perkiraan dan Saldo Akhir dari tabel_master (current) / tabel_master_konsol bulan & tahun
  *     terpilih (eom); Saldo Awal = saldo awal perhitungan
  *   - saldo awal saldo berjalan (2026-11-21, perintah user, §28 A3; semua report, dengan/tanpa All data): saldo_akhir
- *     tabel_master_eoy Desember tahun sebelum tahun terpilih (dikunci di tabel itu); tidak ada -> 0 + keterangan di Info
+ *     tabel_master_eoy Desember tahun sebelum tahun terpilih (dikunci di tabel itu); tidak ada -> 0 + keterangan di atas sheet data
  *   - transaksi: bulan 1 s.d. bulan terpilih, kecuali rekening rugi-laba tanpa All data: hanya bulan terpilih
  *   - saldo berjalan: normal debet = saldo + debet - kredit; normal kredit = saldo - debet + kredit
  *   - urutan transaksi = id_transaksi (versi lama tanpa ORDER BY, mengikuti index rekening)
@@ -77,6 +77,20 @@ function filter_transaksi($meta)
     $sql = "kode_rekening=? and unit =? and " . ($meta['bulan_saja'] ? "month(tanggal_transaksi)=?" : "month(tanggal_transaksi) between '1' and ?")
         . " and year(tanggal_transaksi)=?";
     return array($sql, array($meta['norek'], $meta['unit'], $meta['bulan'], $meta['tahun']));
+}
+
+// 2026-12-03 (perintah user, §118): keterangan laporan (dulu sheet Info terpisah) ditulis di baris paling atas sheet
+// Buku Besar: baris 1..n keterangan, satu baris kosong, lalu judul kolom dan data.
+function info_buku_besar($meta)
+{
+    $k = $meta['kepala'];
+    return array(
+        array('Unit', $meta['unit']), array('No Perkiraan', $k['no']), array('Nama Perkiraan', $k['nama']),
+        array('Saldo Awal', $k['saldo_awal']), array('Saldo Akhir', $k['saldo_akhir']),
+        array('Report', $meta['report']), array('Bulan', $meta['bulan']), array('Tahun', $meta['tahun']),
+        array('All data', $meta['all'] ? 'ya' : 'tidak'), array('Posisi / Normal', $meta['posisi'] . ' / ' . $meta['normal']),
+        array('Saldo awal dari', $meta['sumber_awal']),
+    );
 }
 
 $judul = array('Tanggal', 'Nomor Bukti', 'Kode Rekening', 'Keterangan', 'Debet', 'Kredit', 'Saldo');
@@ -155,6 +169,9 @@ if ($aksi === 'mulai') {
         'kepala' => array('no' => $kode_kepala, 'nama' => $nama_kepala, 'saldo_awal' => $saldo_mulai, 'saldo_akhir' => compat_num($saldo_akhir_kepala)),
         'tahun_eoy' => $tahun_eoy, 'eoy_ada' => (bool) $eoy, 'sumber_awal' => $sumber_awal,
         'report' => $report, 'all' => $all, 'posisi' => $pilih, 'normal' => $normal);
+    // §118: judul kolom di bawah keterangan laporan; nomor baris data dimulai sesudahnya
+    $meta['baris_judul'] = count(info_buku_besar($meta)) + 2;
+    $meta['baris'] = $meta['baris_judul'];
     $total = 0;
     if ($ada_query) {
         list($w, $p) = filter_transaksi($meta);
@@ -231,26 +248,24 @@ if ($aksi === 'rakit') {
         ), 2))) {
             jawab_json(array('pesan' => 'Gagal menulis file sementara export.'), 500);
         }
-        // sheet Info: kepala laporan versi lama
-        $info = array(
-            array('Unit', $meta['unit']), array('No Perkiraan', $k['no']), array('Nama Perkiraan', $k['nama']),
-            array('Saldo Awal', $k['saldo_awal']), array('Saldo Akhir', $k['saldo_akhir']),
-            array('Report', $meta['report']), array('Bulan', $meta['bulan']), array('Tahun', $meta['tahun']),
-            array('All data', $meta['all'] ? 'ya' : 'tidak'), array('Posisi / Normal', $meta['posisi'] . ' / ' . $meta['normal']),
-            array('Saldo awal dari', $meta['sumber_awal']),
-        );
+        // §118: keterangan laporan di baris 1..n sheet Buku Besar (job lama tanpa baris_judul: sheet Info seperti dulu)
+        $atas = isset($meta['baris_judul']);
         $xml = '';
-        foreach ($info as $i => $baris_info) {
-            $xml .= xlsx_baris_xml($i + 2, array(array('s', $baris_info[0]), is_float($baris_info[1]) || is_int($baris_info[1]) ? array('n', $baris_info[1]) : array('s', $baris_info[1])));
+        foreach (info_buku_besar($meta) as $i => $baris_info) {
+            $xml .= xlsx_baris_xml($i + ($atas ? 1 : 2), array(array('s', $baris_info[0]), is_float($baris_info[1]) || is_int($baris_info[1]) ? array('n', $baris_info[1]) : array('s', $baris_info[1])));
         }
         xlsx_tulis_baris($meta['dir'] . '/info.part', $xml);
         $meta['total_ditulis'] = true;
         simpan_job($meta);
     }
-    if (!xlsx_rakit_banyak($berkas, array(
-        array('nama' => 'Buku Besar', 'judul' => $judul, 'lebar' => $lebar, 'bagian' => $meta['dir'] . '/data.part'),
-        array('nama' => 'Info', 'judul' => array('Keterangan', 'Nilai'), 'lebar' => array(22, 40), 'bagian' => $meta['dir'] . '/info.part'),
-    ))) {
+    $sheets = isset($meta['baris_judul'])
+        ? array(array('nama' => 'Buku Besar', 'judul' => $judul, 'lebar' => $lebar, 'bagian' => $meta['dir'] . '/data.part',
+            'atas' => $meta['dir'] . '/info.part', 'baris_judul' => $meta['baris_judul']))
+        : array(
+            array('nama' => 'Buku Besar', 'judul' => $judul, 'lebar' => $lebar, 'bagian' => $meta['dir'] . '/data.part'),
+            array('nama' => 'Info', 'judul' => array('Keterangan', 'Nilai'), 'lebar' => array(22, 40), 'bagian' => $meta['dir'] . '/info.part'),
+        );
+    if (!xlsx_rakit_banyak($berkas, $sheets)) {
         jawab_json(array('pesan' => 'Gagal membuat file xlsx.'), 500);
     }
     // neraca pembanding: saldo_akhir tabel_master rekening ini (apa adanya)

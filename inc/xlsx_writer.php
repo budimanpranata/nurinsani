@@ -61,13 +61,18 @@ function xlsx_rakit($berkas_xlsx, $nama_sheet, array $judul, array $lebar, $berk
     ));
 }
 
-/** Tulis XML satu worksheet (judul + isi file bagian) ke $berkas_sheet. */
-function xlsx_tulis_sheet($berkas_sheet, array $judul, array $lebar, $berkas_bagian)
+/**
+ * Tulis XML satu worksheet (judul + isi file bagian) ke $berkas_sheet.
+ * 2026-12-03: opsional $berkas_atas = baris di atas judul (mis. keterangan laporan, nomor baris 1..n) dan
+ * $baris_judul = nomor baris judul (data mulai baris_judul + 1). Bawaan: judul di baris 1 seperti sebelumnya.
+ */
+function xlsx_tulis_sheet($berkas_sheet, array $judul, array $lebar, $berkas_bagian, $berkas_atas = null, $baris_judul = 1)
 {
+    $bj = max(1, (int) $baris_judul);
     $f = fopen($berkas_sheet, 'wb');
     fwrite($f, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
-        . '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+        . '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' . $bj . '" topLeftCell="A' . ($bj + 1) . '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
         . '<sheetFormatPr defaultRowHeight="15"/><cols>');
     foreach (array_values($lebar) as $i => $w) {
         fwrite($f, '<col min="' . ($i + 1) . '" max="' . ($i + 1) . '" width="' . (float) $w . '" customWidth="1"/>');
@@ -76,19 +81,26 @@ function xlsx_tulis_sheet($berkas_sheet, array $judul, array $lebar, $berkas_bag
     foreach ($judul as $j) {
         $sel_judul[] = array('s', $j);
     }
-    fwrite($f, '</cols><sheetData>' . xlsx_baris_xml(1, $sel_judul, 1));
+    fwrite($f, '</cols><sheetData>');
+    if ($berkas_atas && is_file($berkas_atas)) {
+        $g = fopen($berkas_atas, 'rb');
+        stream_copy_to_stream($g, $f);
+        fclose($g);
+    }
+    fwrite($f, xlsx_baris_xml($bj, $sel_judul, 1));
     if ($berkas_bagian && is_file($berkas_bagian)) {
         $g = fopen($berkas_bagian, 'rb');
         stream_copy_to_stream($g, $f);
         fclose($g);
     }
-    fwrite($f, '</sheetData><autoFilter ref="A1:' . xlsx_kolom(max(0, count($judul) - 1)) . '1"/></worksheet>');
+    fwrite($f, '</sheetData><autoFilter ref="A' . $bj . ':' . xlsx_kolom(max(0, count($judul) - 1)) . $bj . '"/></worksheet>');
     fclose($f);
 }
 
 /**
  * Rakit file .xlsx dengan beberapa sheet.
  * $sheets: daftar array('nama' => ..., 'judul' => array, 'lebar' => array, 'bagian' => file bagian data).
+ *          Opsional: 'atas' => file baris di atas judul, 'baris_judul' => nomor baris judul (bawaan 1).
  */
 function xlsx_rakit_banyak($berkas_xlsx, array $sheets)
 {
@@ -103,7 +115,9 @@ function xlsx_rakit_banyak($berkas_xlsx, array $sheets)
         $n = $i + 1;
         $nama = substr((string) $s['nama'], 0, 31);
         $berkas_sheet = $dir . '/sheet' . $n . '.xml';
-        xlsx_tulis_sheet($berkas_sheet, $s['judul'], $s['lebar'], isset($s['bagian']) ? $s['bagian'] : null);
+        $bj = isset($s['baris_judul']) ? max(1, (int) $s['baris_judul']) : 1;
+        xlsx_tulis_sheet($berkas_sheet, $s['judul'], $s['lebar'], isset($s['bagian']) ? $s['bagian'] : null,
+            isset($s['atas']) ? $s['atas'] : null, $bj);
         $sementara[] = $berkas_sheet;
         $zip->addFile($berkas_sheet, 'xl/worksheets/sheet' . $n . '.xml');
         $override .= '<Override PartName="/xl/worksheets/sheet' . $n . '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
@@ -111,7 +125,7 @@ function xlsx_rakit_banyak($berkas_xlsx, array $sheets)
         $rels .= '<Relationship Id="rId' . $n . '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' . $n . '.xml"/>';
         $kolom_akhir = xlsx_kolom(max(0, count($s['judul']) - 1));
         $nama_filter .= '<definedName name="_xlnm._FilterDatabase" localSheetId="' . $i . '" hidden="1">'
-            . xlsx_teks("'" . str_replace("'", "''", $nama) . "'") . '!$A$1:$' . $kolom_akhir . '$1</definedName>';
+            . xlsx_teks("'" . str_replace("'", "''", $nama) . "'") . '!$A$' . $bj . ':$' . $kolom_akhir . '$' . $bj . '</definedName>';
     }
     $id_gaya = count($sheets) + 1;
     $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
