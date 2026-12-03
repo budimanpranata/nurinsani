@@ -5,6 +5,8 @@
  * kode transaksi BH/, cabang nunggak & setoran kurang tidak mencatat tunggakan/temp_eod baru,
  * tunggakan dihapus bila tunggakan == os, dan pelunasan tunggakan dicatat dengan KET 'BH'.
  * Logika dan urutan query sama dengan versi lama; hanya query (prepared statement) yang berubah.
+ * 2026-12-03 (perintah user, §115): jalur MUSYAROKAH (jurnal 1472000/41062/2867000 seperti EOD Mobile Collection; dulu
+ * jatuh ke jurnal Murabahah), error fatal/batas waktu -> rollback + pesan (dulu layar putih), batas waktu 300 detik.
  * Perbaikan 2026-10-31 (perintah user), sama dengan Setoran PerKelompok; lihat PEKERJAAN_TERTUNDA.md bagian 16:
  *   - nominal diambil per CIF (bulat[CIF]); versi lama memakai isian ke-i untuk anggota tercentang ke-i
  *   - loan.ke = ke + 1 (versi lama selalu 1 karena $ke_tenor tidak pernah diisi)
@@ -45,6 +47,23 @@ if (!empty($_POST['cekbox']) && !token_sekali_pakai('setoran_beda_token', isset(
 $con = db_ni();
 // Turn autocommit off
 mysqli_autocommit($con,FALSE);
+
+// 2026-12-03 (perintah user, §115): (C) batas waktu proses dinaikkan untuk kelompok besar; (B) dulu error fatal
+// atau batas waktu habis = layar putih tanpa pesan. Kini semua penulisan InnoDB dibatalkan dan pesan error ditampilkan.
+@set_time_limit(300);
+register_shutdown_function(function () use ($con) {
+	$e = error_get_last();
+	if (!$e || !in_array($e['type'], array(E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR), true)) {
+		return;
+	}
+	@mysqli_rollback($con);
+	while (ob_get_level() > 0) {
+		ob_end_clean();
+	}
+	// pesan error baris pertama saja, tanpa path file server
+	notif_pergi('GAGAL, setoran kelompok tidak disimpan (semua anggota yang dipilih dibatalkan). Error: '
+		. preg_replace('/ in \S+:\d+$/', '', strtok((string) $e['message'], "\n")), 'setor_kelompok_beda.php', 'error');
+});
 
 include "function.php";
 
@@ -273,6 +292,44 @@ if ($checbox) {
 						//Realisasi Piutang Margin
 						$tt('1421000', 'debet', $ijaroh);
 						$tt('41002', 'kredit', $ijaroh);
+						$tagihan('BAYAR');
+					  break;
+
+					case "MUSYAROKAH":
+						// 2026-12-03 (perintah user, §115): dulu jatuh ke jurnal Murabahah (1413000/1423000/41002), os turun
+						// angsuran penuh dan saldo_margin jadi minus. Kini sama dengan EOD Mobile Collection (proses_eod_mob.php
+						// kasus MUSYAROKAH): angsuran = pokok + nisbah (ijaroh) + 2.500 -> 2101000 D angsuran / 1472000 K pokok /
+						// 41062 K nisbah / 2867000 K 2.500; os berkurang pokok saja, saldo_margin tidak diubah; porsi nisbah dicatat
+						// di pinjaman_detail_mus. Tunggakan, rek_loan dan simpanan angsuran tetap seperti sebelumnya.
+						$nisbah_mus = compat_num($kol('ijaroh'));
+						$pokok_mus = compat_num($angsuran) - $nisbah_mus - 2500;
+						$omzet_r = db_satu("SELECT nominal FROM omzet WHERE tanggal = ? AND cif = ?", 'ss', (string) $tanggal, $c);
+						$nisbah_r = db_satu("SELECT nisbah, omzet FROM nisbah WHERE cif = ?", 's', $c);
+						$porsi = compat_num($omzet_r ? $omzet_r['nominal'] : null) * compat_num(compat_bagi($nisbah_mus, $nisbah_r ? $nisbah_r['omzet'] : null));
+						qs("Update  pinjaman_detail_mus set nisbah_anggota =?,nisbah =?,tgl_bayar=? where id_pinjam  =? and cicilan=?", $porsi, $nisbah_mus, $tanggal, $norek, $pb);
+						$update_loan_mus = function () use (&$next_schedule, $pokok_mus, $pb, $tanggal, $c) {
+							qs("Update  loan set next_schedule =?,os =os-?,run_tenor=?,ke=ke+1,last_payment=? where cif  =?",
+								$next_schedule, $pokok_mus, $pb, $tanggal, $c);
+						};
+						$nomor_jurnal = nomor_jurnal_kel($unit);
+						if($ada_tunggak>0){
+							$tunggak_debet('01', $angsuran_pokok, $ket2, false);
+							$tunggak_debet('02', $ijaroh, $ket2, false);
+							$rek_loan($angsuran_pokok, $ket2, 'REALISASI POKOK', $norek, $cif);
+							$rek_loan($ijaroh, $ket2, 'REALISASI BAGHAS', $norek, $cif);
+							$update_loan_mus();
+							$simpanan_angsuran($ket2, true);
+						}else{
+							$rek_loan($angsuran_pokok, $ket2, 'REALISASI POKOK', $no_anggota, $c);
+							$rek_loan($ijaroh, $ket2, 'REALISASI BAGHAS', $no_anggota, $c);
+							$update_loan_mus();
+							$simpanan_angsuran($ket2, false);
+						}
+						$jurnal_umum($nomor_jurnal);
+						$tt('2101000', 'debet', $angsuran);
+						$tt('1472000', 'kredit', $pokok_mus);
+						$tt('41062', 'kredit', $nisbah_mus);
+						$tt('2867000', 'kredit', 2500);
 						$tagihan('BAYAR');
 					  break;
 
