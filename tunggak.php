@@ -5,6 +5,7 @@
  * Perbaikan tampilan 2026-11-03 (perintah user): versi lama memuat Bootstrap 3 + DataTables dari CDN dan mengambil
  * data lewat response.php (AJAX); kini tabel Bootstrap 5 langsung dari server dengan query yang sama (prepared
  * statement), kotak cari, baris total, Export Excel (?export=xlsx), dan Cetak.
+ * 2026-12-03 (perintah user, §119): kolom Ke = loan.run_tenor (angsuran ke-), di layar dan Excel.
  * Dibuang dari versi lama: footer tabel yang kolomnya tidak cocok (tanpa nama AO), filter min/max untuk tabel #example
  * yang tidak ada. response.php tidak diubah (masih dipakai jurnal_kas.php).
  * Ditambah cek login dan level unit (versi lama hanya di response.php).
@@ -33,6 +34,7 @@ nama_kel,
 nama_ao,
 tunggakan.cif,
 Cust_Short_name,
+loan.run_tenor,
 ROUND(sum(KREDIT-DEBIT)/angsuran) as ft,
 (sum(KREDIT-DEBIT)) as nominal
 from tunggakan
@@ -60,17 +62,17 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
         $n++;
         $xml .= xlsx_baris_xml($n, array(
             array('s', $b['unit']), array('s', $b['nama_kel']), array('s', $b['nama_ao']), array('s', $b['cif']),
-            array('s', $b['Cust_Short_name']), $b['ft'] === null ? array('s', '') : array('n', $b['ft']), array('n', $b['nominal']),
+            array('s', $b['Cust_Short_name']), array('s', (string) $b['run_tenor']), $b['ft'] === null ? array('s', '') : array('n', $b['ft']), array('n', $b['nominal']),
         ));
     }
     $n++;
     $xml .= xlsx_baris_xml($n, array(array('s', 'TOTAL'), array('s', ''), array('s', ''), array('s', ''),
-        array('s', count($baris) . ' anggota'), array('s', ''), array('n', $total)), 2);
+        array('s', count($baris) . ' anggota'), array('s', ''), array('s', ''), array('n', $total)), 2);
     xlsx_tulis_baris($dir . '/data.part', $xml);
     $nama_berkas = 'tunggakan-' . $unit . '-' . date('Ymd') . '.xlsx';
     $berkas = $dir . '/' . $nama_berkas;
-    $ok = xlsx_rakit($berkas, 'Tunggakan', array('Unit', 'Kelompok', 'Nama AO', 'CIF', 'Nama', 'FT', 'Nominal'),
-        array(8, 30, 22, 12, 32, 8, 16), $dir . '/data.part');
+    $ok = xlsx_rakit($berkas, 'Tunggakan', array('Unit', 'Kelompok', 'Nama AO', 'CIF', 'Nama', 'Ke', 'FT', 'Nominal'),
+        array(8, 30, 22, 12, 32, 6, 8, 16), $dir . '/data.part');
     while (ob_get_level() > 0) {
         ob_end_clean();
     }
@@ -117,7 +119,7 @@ halaman_awal('Report Tunggakan');
         <thead>
           <tr>
             <th class="text-center">No</th><th>Unit</th><th>Kelompok</th><th>Nama AO</th><th>CIF</th><th>Nama</th>
-            <th class="text-end">FT</th><th class="text-end">Nominal</th>
+            <th class="text-end">Ke</th><th class="text-end">FT</th><th class="text-end">Nominal</th>
           </tr>
         </thead>
         <tbody>
@@ -129,18 +131,19 @@ halaman_awal('Report Tunggakan');
             <td><?php echo h($b['nama_ao']); ?></td>
             <td><?php echo h($b['cif']); ?></td>
             <td><?php echo h($b['Cust_Short_name']); ?></td>
+            <td class="text-end"><?php echo h($b['run_tenor']); ?></td>
             <td class="text-end"><?php echo h($b['ft']); ?></td>
             <td class="text-end"><?php echo number_format(compat_num($b['nominal'])); ?></td>
           </tr>
         <?php endforeach; ?>
         <?php if (!$baris): ?>
-          <tr data-baris-kosong><td colspan="8" class="text-center text-muted">Tidak ada tunggakan</td></tr>
+          <tr data-baris-kosong><td colspan="9" class="text-center text-muted">Tidak ada tunggakan</td></tr>
         <?php endif; ?>
         </tbody>
         <?php if ($baris): ?>
         <tfoot>
           <tr class="fw-bold">
-            <td colspan="7" class="text-end">Total</td>
+            <td colspan="8" class="text-end">Total</td>
             <td class="text-end"><?php echo number_format($total); ?></td>
           </tr>
         </tfoot>
