@@ -141,7 +141,7 @@ halaman_awal('Entry Calon Anggota');
           <?php isian('Kabupaten/Kota', 'kota', 'data-huruf-besar'); ?>
           <?php pilihan('Status Perkawinan', 'status_kawin', array('kawin' => 'KAWIN', 'belum_kawin' => 'BELUM KAWIN', 'janda' => 'JANDA')); ?>
           <?php isian('Pekerjaan Pasangan', 'pekerjaan', 'maxlength="75" data-huruf-besar'); ?>
-          <?php pilihan('Agama', 'agama', array('ISLAM' => 'ISLAM', 'BUDHA' => 'BUDHA', 'KRISTEN' => 'KRISTEN')); ?>
+          <?php pilihan('Agama', 'agama', array('ISLAM' => 'ISLAM', 'KRISTEN' => 'KRISTEN', 'KATOLIK' => 'KATOLIK', 'HINDU' => 'HINDU', 'BUDHA' => 'BUDHA', 'KONGHUCU' => 'KONGHUCU')); ?>
           <?php isian('ID Expire', 'id_expire'); ?>
         </div>
         <div class="col-lg-6">

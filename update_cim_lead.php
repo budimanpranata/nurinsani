@@ -50,6 +50,12 @@ if (!db_satu("select 1 as ada from calon_loan where cif =? and gol ='0'", 's', $
     echo "<script language='javascript'>document.location.href='data_approval.php'</script>";
     exit;
 }
+// 2026-12-03 (perintah user): Nomor KTP wajib 16 digit angka; ditolak sebelum ada data yang diubah
+if (!preg_match('/^\d{16}$/', $pos('id'))) {
+    echo "<script> alert ('Nomor KTP harus 16 digit angka.')</script>";
+    echo "<script language='javascript'>history.back()</script>";
+    exit;
+}
 // satu transaksi: anggota, calon_loan, tunggakan (InnoDB); pesan sukses hanya bila semuanya berhasil
 $db = db_ni();
 mysqli_begin_transaction($db);

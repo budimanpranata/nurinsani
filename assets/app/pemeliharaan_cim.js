@@ -48,6 +48,13 @@
                 (f[wajib[i][3]] || el).focus();
                 return;
             }
+            // 2026-12-03 (perintah user): Nomor KTP wajib 16 digit angka
+            if (wajib[i][0] === 'id' && !/^\d{16}$/.test(el.value)) {
+                e.preventDefault();
+                alert('NOMOR KTP harus 16 digit angka');
+                el.focus();
+                return;
+            }
         }
         // §2j (2026-11-16): pilihan tanpa opsi terpilih (nilai dari database tidak ada di daftar, mis. Sumber Dana '0')
         // tidak ikut terkirim sehingga tersimpan kosong; wajib dipilih ulang.

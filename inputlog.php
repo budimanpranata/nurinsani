@@ -105,6 +105,10 @@ foreach ($wajib as $k => $label) {
 if ($kosong) {
     kembali('danger', 'Masih kosong: ' . implode(', ', $kosong));
 }
+// 2026-12-03 (perintah user): Nomor KTP wajib 16 digit angka
+if (!preg_match('/^\d{16}$/', $ktp)) {
+    kembali('danger', 'Nomor KTP harus 16 digit angka.');
+}
 if (!ctype_digit($pla) || !in_array($tenor, array('25', '35', '50'), true)) {
     kembali('danger', 'Pembiayaan dan tenor harus berupa angka.');
 }

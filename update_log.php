@@ -46,6 +46,12 @@ include "conn2.php";
 		$status_kawin=$_POST['status_kawin'];
 		$id_expire	= $_POST['id_expire'];
 		$ktp		=$_POST['id'];
+		// 2026-12-03 (perintah user): Nomor KTP wajib 16 digit angka; ditolak sebelum ada data yang diubah
+		if (!preg_match('/^\d{16}$/', (string) $ktp)) {
+			echo "<script> alert ('Nomor KTP harus 16 digit angka.')</script>";
+			echo "<script language='javascript'>history.back()</script>";
+			exit;
+		}
 		$pendapatan	= $_POST['sumber'];
 		$pendidikan	= $_POST['pendidikan'];
 		$tempat_lahir=$_POST['tempat_lahir'];

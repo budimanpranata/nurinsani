@@ -139,7 +139,7 @@ halaman_awal('Form Approve Calon Anggota');
           <?php baris_isian_lead('Kabupaten/Kota', 'kota', $ag('HADDRESS4'), $besar); ?>
           <?php baris_pilihan_lead('Status Perkawinan', 'status_kawin', array(array('kawin', 'KAWIN'), array('belum_kawin', 'BELUM KAWIN'), array('janda', 'JANDA'))); ?>
           <?php baris_isian_lead('Pekerjaan Pasangan', 'pekerjaan', $ag('pekerjaan_pasangan'), $besar . ' maxlength="75"'); ?>
-          <?php baris_pilihan_lead('Agama', 'agama', array(array('ISLAM', 'ISLAM'), array('BUDHA', 'BUDHA'))); ?>
+          <?php baris_pilihan_lead('Agama', 'agama', array(array('ISLAM', 'ISLAM'), array('KRISTEN', 'KRISTEN'), array('KATOLIK', 'KATOLIK'), array('HINDU', 'HINDU'), array('BUDHA', 'BUDHA'), array('KONGHUCU', 'KONGHUCU'))); ?>
           <?php baris_isian_lead('ID Expire', 'id_expire', $ag('ID_EXPIRED')); ?>
         </div>
         <div class="col-lg-6">

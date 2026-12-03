@@ -105,7 +105,7 @@ halaman_awal('Pemeliharaan CIM');
                      data-isi-target='<?php echo h(json_encode($isi)); ?>'>
             </div>
           </div>
-          <?php isian('Nomor KTP', 'id', 'maxlength="20" autofocus'); ?>
+          <?php isian('Nomor KTP', 'id', 'maxlength="16" inputmode="numeric" data-hanya-angka autofocus'); ?>
           <?php isian('Nama', 'nama', 'maxlength="60" data-huruf-besar'); ?>
           <?php isian('Tempat Lahir', 'tempat_lahir', 'data-huruf-besar'); ?>
           <?php isian('Tgl Lahir Sesuai KTP', 'tgl_lahir', '', 'date'); ?>
@@ -118,7 +118,7 @@ halaman_awal('Pemeliharaan CIM');
           <?php isian('Kabupaten/Kota', 'kota', 'data-huruf-besar'); ?>
           <?php pilihan('Status Perkawinan', 'status_kawin', array(array('kawin', 'KAWIN'), array('belum_kawin', 'BELUM KAWIN'), array('janda', 'JANDA'))); ?>
           <?php isian('Pekerjaan Pasangan', 'pekerjaan', 'data-huruf-besar'); ?>
-          <?php pilihan('Agama', 'agama', array(array('ISLAM', 'ISLAM'), array('BUDHA', 'BUDHA'), array('KRISTEN', 'KRISTEN'))); ?>
+          <?php pilihan('Agama', 'agama', array(array('ISLAM', 'ISLAM'), array('KRISTEN', 'KRISTEN'), array('KATOLIK', 'KATOLIK'), array('HINDU', 'HINDU'), array('BUDHA', 'BUDHA'), array('KONGHUCU', 'KONGHUCU'))); ?>
           <?php isian('ID Expire', 'id_expire'); ?>
         </div>
         <div class="col-lg-6">

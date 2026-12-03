@@ -38,6 +38,12 @@
                 el.focus();
                 return;
             }
+            // 2026-12-03 (perintah user): Nomor KTP wajib 16 digit angka
+            if (wajib[i][0] === 'id' && !/^\d{16}$/.test(el.value)) {
+                alert('NOMOR KTP harus 16 digit angka');
+                el.focus();
+                return;
+            }
         }
         form.submit();
     });

@@ -198,6 +198,12 @@ $hari=$r['hari'];
                     alert("NOMOR KTP Masih kosong")
                     id.focus()
                 }
+                // 2026-12-03 (perintah user): Nomor KTP wajib 16 digit angka
+                if (!/^\d{16}$/.test(id.value) && okSoFar) {
+                    okSoFar = false
+                    alert("NOMOR KTP harus 16 digit angka")
+                    id.focus()
+                }
                 if (code_kel.value == "" && okSoFar) {
                     okSoFar = false
                     alert("KODE Kelopok Masih kosong")
@@ -499,7 +505,11 @@ $hari=$r['hari'];
                             <td><span class="style13">Agama </span><span class="style9">* </span></td>
                             <td><select name="agama" tabindex="14" id="agama">
                                 <option value="ISLAM">ISLAM</option>
+				<option value="KRISTEN">KRISTEN</option>
+				<option value="KATOLIK">KATOLIK</option>
+				<option value="HINDU">HINDU</option>
 				<option value="BUDHA">BUDHA</option>
+				<option value="KONGHUCU">KONGHUCU</option>
 
                             </select></td>
                             <td><span class="style13">Golongan Debitur </span><span class="style9">* </span></td>
