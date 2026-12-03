@@ -37,7 +37,9 @@ $baris = db_semua("SELECT nama_kel,calon_loan.no_anggota,tgl_wakalah, anggota.CI
     anggota.USERID,tgl_wakalah,Plafond,
     COALESCE(NULLIF(calon_loan.usaha,''),(SELECT NULLIF(l.usaha,'') FROM loan l WHERE l.cif=anggota.CIF LIMIT 1)) as usaha,
     barang_satu,barang_dua,barang_tiga,barang_empat,barang_lima, barang_enam, barang_tujuh, barang_delapan, barang_sembilan, barang_sepuluh,Plafond,
-    harga_satu,harga_dua,harga_tiga,harga_empat,harga_lima,harga_enam,harga_tujuh, harga_delapan, harga_sembilan,harga_sepuluh,nama_usaha,tgl_akad,tenor,pekerjaan_pasangan,suffix
+    harga_satu,harga_dua,harga_tiga,harga_empat,harga_lima,harga_enam,harga_tujuh, harga_delapan, harga_sembilan,harga_sepuluh,nama_usaha,tgl_akad,tenor,pekerjaan_pasangan,suffix,
+    (SELECT l.suffix FROM loan l WHERE l.cif=anggota.CIF LIMIT 1) as suffix_loan,
+    (SELECT l.no_anggota FROM loan l WHERE l.cif=anggota.CIF LIMIT 1) as norek_loan
     FROM anggota
     left join calon_loan on anggota.CIF=calon_loan.cif
     left join barang on barang.id_barang=calon_loan.no_anggota
@@ -71,10 +73,17 @@ $cao_sesi = isset($_SESSION['cao']) ? (string) $_SESSION['cao'] : '';
 
 $hasil = array();
 foreach ($baris as $r) {
+    // 2026-12-03 (perintah user): Sufix di form = sufix pembiayaan terakhir (loan.suffix) + 1, mis. loan 2 -> 3 (sama dengan
+    // menu Pengajuan engine_update.php "suffix = suffix + 1"); tetap sama walau form dibuka/disimpan berulang. Anggota tanpa
+    // loan: sufix calon_loan seperti dulu. No Rek: calon_loan, bila tidak ada dari loan; 2 digit terakhirnya disesuaikan
+    // dengan Sufix oleh assets/app/pemeliharaan_cim.js dan update_log.php.
+    $sufix_loan = trim($teks($r['suffix_loan']));
+    $sufix = ctype_digit($sufix_loan) ? (string) ((int) $sufix_loan + 1) : $teks($r['suffix']);
+    $norek = $teks($r['no_anggota']) !== '' ? $teks($r['no_anggota']) : $teks($r['norek_loan']);
     $data = array(
         'label' => trim($teks($r['nama_kel']) . '  ' . $r['CIF'] . '  ' . $r['CUST_SHORT_NAME'] . '  ' . tampil_nik($teks($r['ID_NUMBER']))),
         'nama' => $teks($r['CUST_SHORT_NAME']), 'cif' => $teks($r['CIF']),
-        'no_anggota' => $teks($r['no_anggota']), // versi lama: fill3(NOREK) lalu ditimpa fill50(no_anggota)
+        'no_anggota' => $norek, // versi lama: fill3(NOREK) lalu ditimpa fill50(no_anggota)
         'branch' => $teks($r['UNIT']), 'ibu' => $teks($r['MOTHER_NAME']), 'alamat' => $teks(dekripsi_data($r['HADDRESS1'])),
         'lurah' => $teks($r['HADDRESS2']), 'kec' => $teks($r['HADDRESS3']), 'kota' => $teks($r['HADDRESS4']),
         'wali' => $teks($r['WARIS']), 'no_tlp' => $teks($r['MOBILE_PHONE']), 'tgl_lahir' => $tanggal($r['BIRTH_DATE']),
@@ -85,7 +94,7 @@ foreach ($baris as $r) {
         'tgl_skep' => $tanggal($r['tgl_wakalah']),
         'rt' => $teks($r['HADDRESS5']), 'pla' => $teks($r['Plafond']), 'usaha' => $teks($r['usaha']),
         'nama_usaha' => $teks($r['nama_usaha']), 'tgl_akad' => $tanggal($r['tgl_akad']), 'tenor' => $teks($r['tenor']),
-        'pekerjaan' => $teks($r['pekerjaan_pasangan']), 'suffix' => $teks($r['suffix']), 'tlp_penjamin' => $teks($r['HOME_PHONE']),
+        'pekerjaan' => $teks($r['pekerjaan_pasangan']), 'suffix' => $sufix, 'tlp_penjamin' => $teks($r['HOME_PHONE']),
     );
     foreach ($urutan as $u) {
         $data['barang_' . $u] = $teks($r['barang_' . $u]);

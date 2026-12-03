@@ -76,6 +76,18 @@
         }
     });
 
+    /* ---------- 2026-12-03 (perintah user): 2 digit terakhir No Rekening mengikuti Sufix (Pembiayaan Ke),
+       mis. 0031I1GF702 + Sufix 3 -> 0031I1GF703. Juga dijalankan saat anggota dipilih (autocomplete memicu change). ---------- */
+    function norekIkutSufix() {
+        var sufix = f.suffix.value.trim();
+        var norek = f.no_anggota.value;
+        if (/^\d{1,2}$/.test(sufix) && norek.length > 2) {
+            f.no_anggota.value = norek.slice(0, -2) + ('0' + sufix).slice(-2);
+        }
+    }
+    f.suffix.addEventListener('input', norekIkutSufix);
+    f.suffix.addEventListener('change', norekIkutSufix);
+
     /* ---------- kalkulator: sama dengan perhitungan server di update_log.php (param_biaya) ---------- */
     var dataKalkulator = JSON.parse(document.getElementById('data-kalkulator').textContent);
     var infoParameter = document.getElementById('info-parameter');

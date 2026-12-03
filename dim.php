@@ -196,7 +196,7 @@ halaman_awal('Pemeliharaan CIM');
           <div class="row g-2 mb-1">
             <label for="no_anggota" class="col-sm-5 col-form-label col-form-label-sm">No Rekening / Sufix</label>
             <div class="col-sm-5"><input type="text" name="no_anggota" id="no_anggota" class="form-control form-control-sm"></div>
-            <div class="col-sm-2"><input type="text" name="suffix" id="suffix" class="form-control form-control-sm" maxlength="2" aria-label="Sufix"></div>
+            <div class="col-sm-2"><input type="text" name="suffix" id="suffix" class="form-control form-control-sm" maxlength="2" inputmode="numeric" data-hanya-angka aria-label="Sufix"></div>
           </div>
           <div class="row g-2 mb-1">
             <label for="num" class="col-sm-5 col-form-label col-form-label-sm">Rekomendasi</label>

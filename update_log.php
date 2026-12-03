@@ -79,6 +79,11 @@ include "conn2.php";
 		$barang_sepuluh = $_POST['barang_sepuluh'];
 		$harga_sepuluh = $_POST['harga_sepuluh'];
 		$suffix= $_POST['suffix'];
+		// 2026-12-03 (perintah user): 2 digit terakhir No Rekening mengikuti Sufix (Pembiayaan Ke), mis. 0031I1GF702 +
+		// sufix 3 -> 0031I1GF703; no_anggota dipakai di calon_loan, barang, rekomendasi, pinjaman_detail_c, anggota.NOREK
+		if (preg_match('/^\d{1,2}$/', (string) $suffix) && strlen((string) $no_anggota) > 2) {
+			$no_anggota = substr($no_anggota, 0, -2) . str_pad($suffix, 2, '0', STR_PAD_LEFT);
+		}
 		$deal_type=$_POST['sumber'];
 		$tenor=$_POST['tenor'];
 		$pla=$_POST['pla'];
