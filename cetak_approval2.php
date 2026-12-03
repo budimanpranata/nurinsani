@@ -4,6 +4,8 @@ ob_start();
 date_default_timezone_set('Asia/Jakarta');
 $userid=$_SESSION['userid'];
 $tgl_mrb=$_SESSION['smrb'];
+// 2026-12-03 (perintah user): hanya dipakai Cetak Musyarakah (musyarokah.php); yang dicetak hanya status_app
+// MUSYAROKAH (dulu PENDING ikut tercetak).
 //cek apakah user sudah login
 if(!isset($_SESSION['userid'])){
    header("location:index.html");
@@ -102,15 +104,15 @@ from calon_loan
 inner join anggota on anggota.cif = calon_loan.cif
 inner join kelompok on kelompok.code_kel = calon_loan.code_kel
 left join loan on loan.cif=calon_loan.cif
-where calon_loan.USERID=? AND calon_loan.tgl_wakalah=? and calon_loan.status_app in ('PENDING','MUSYAROKAH') and calon_loan.status_usia <> 'YA' order by nama_kel,calon_loan.cust_Short_name ", 'ss', $userid, $tgl_mrb);
+where calon_loan.USERID=? AND calon_loan.tgl_wakalah=? and calon_loan.status_app = 'MUSYAROKAH' and calon_loan.status_usia <> 'YA' order by nama_kel,calon_loan.cust_Short_name ", 'ss', $userid, $tgl_mrb);
 
 $sql2 = db_semua("select sum(calon_loan.Plafond) as total, count(calon_loan.cif) as noa,nama_kel,nama_ao,calon_loan.code_kel from calon_loan
 left join kelompok on kelompok.code_kel = calon_loan.code_kel
 left join ao on ao.cao=calon_loan.cao
-where calon_loan.USERID=? AND calon_loan.tgl_wakalah=? and status_app in  ('PENDING','MUSYAROKAH') and calon_loan.status_usia <> 'YA' group by nama_kel order by nama_kel ", 'ss', $userid, $tgl_mrb);
+where calon_loan.USERID=? AND calon_loan.tgl_wakalah=? and status_app = 'MUSYAROKAH' and calon_loan.status_usia <> 'YA' group by nama_kel order by nama_kel ", 'ss', $userid, $tgl_mrb);
 
 $sql3 = db_semua("select sum(calon_loan.Plafond) as total_pla, count(cif) as total_noa from calon_loan
-where calon_loan.USERID=? AND calon_loan.tgl_wakalah=? and status_app in  ('PENDING','MUSYAROKAH') and calon_loan.status_usia <> 'YA'", 'ss', $userid, $tgl_mrb);
+where calon_loan.USERID=? AND calon_loan.tgl_wakalah=? and status_app = 'MUSYAROKAH' and calon_loan.status_usia <> 'YA'", 'ss', $userid, $tgl_mrb);
 foreach ($sql as $result){
 	$no ++;
  $TGL_KUNJUNGAN = $result['nama_ao'];

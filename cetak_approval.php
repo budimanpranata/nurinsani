@@ -27,7 +27,13 @@ $nama_unit = $br ? $br['unit'] : '';
 $alamat = $br ? $br['alamat'] : '';
 $nama_um = $br ? $br['nama'] : '';
 
-$mur = db_satu('SELECT tgl_murab FROM calon_loan WHERE unit = ?', 's', $kode_branch);
+// 2026-12-03 (perintah user): dari Cetak Musyarakah (musyarokah.php mengirim ?akad=MUSYAROKAH) hanya calon dengan
+// status_app MUSYAROKAH yang dicetak; dari menu Wakalah (tanpa akad) tetap PENDING seperti sebelumnya.
+$musyarakah = isset($_GET['akad']) && $_GET['akad'] === 'MUSYAROKAH';
+$status_cetak = $musyarakah ? 'MUSYAROKAH' : 'PENDING';
+$mur = $musyarakah
+    ? db_satu('SELECT tgl_murab FROM calon_loan WHERE unit = ? AND status_app = ?', 'ss', $kode_branch, $status_cetak)
+    : db_satu('SELECT tgl_murab FROM calon_loan WHERE unit = ?', 's', $kode_branch);
 $tgl_mur = $mur ? $mur['tgl_murab'] : '';
 $tgl_mur=tgl_indo($tgl_mur);
 $buss_date=date("y-m-d");
@@ -97,17 +103,17 @@ $sql = db_semua("SELECT calon_loan.unit, calon_loan.cif, calon_loan.suffix, calo
     INNER JOIN anggota ON anggota.cif = calon_loan.cif
     INNER JOIN kelompok ON kelompok.code_kel = calon_loan.code_kel
     LEFT JOIN loan ON loan.cif = calon_loan.cif
-    WHERE calon_loan.USERID = ? AND calon_loan.unit = ? AND calon_loan.status_app = 'PENDING' ORDER BY nama_kel", 'ss', $userid, $kode_branch);
+    WHERE calon_loan.USERID = ? AND calon_loan.unit = ? AND calon_loan.status_app = ? ORDER BY nama_kel", 'sss', $userid, $kode_branch, $status_cetak);
 
 // versi lama: status_app = 'PEDENDING' (salah ketik) sehingga ringkasan per kelompok selalu kosong
 $sql2 = db_semua("SELECT SUM(calon_loan.Plafond) AS total, COUNT(calon_loan.cif) AS noa, nama_kel, MAX(nama_ao) AS nama_ao
     FROM calon_loan
     INNER JOIN kelompok ON kelompok.code_kel = calon_loan.code_kel
     INNER JOIN ao ON ao.cao = calon_loan.cao
-    WHERE calon_loan.USERID = ? AND calon_loan.unit = ? AND status_app = 'PENDING' GROUP BY nama_kel ORDER BY nama_kel", 'ss', $userid, $kode_branch);
+    WHERE calon_loan.USERID = ? AND calon_loan.unit = ? AND status_app = ? GROUP BY nama_kel ORDER BY nama_kel", 'sss', $userid, $kode_branch, $status_cetak);
 
 $sql3 = db_semua("SELECT SUM(calon_loan.Plafond) AS total_pla, COUNT(cif) AS total_noa FROM calon_loan
-    WHERE calon_loan.USERID = ? AND calon_loan.unit = ? AND status_app = 'PENDING'", 'ss', $userid, $kode_branch);
+    WHERE calon_loan.USERID = ? AND calon_loan.unit = ? AND status_app = ?", 'sss', $userid, $kode_branch, $status_cetak);
 $total_pla = 0;
 $total_noa = 0;
 foreach ($sql as $result) {

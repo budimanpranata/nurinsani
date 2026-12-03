@@ -103,7 +103,8 @@ halaman_awal('Cari Data Musyarakah');
         <td class="text-end"><?php echo h($r['noa']); ?></td>
         <td class="text-end"><?php echo number_format(compat_num($r['pla'])); ?></td>
         <td class="text-center">
-          <a href="<?php echo $approval; ?>?code_kel=<?php echo urlencode($kode); ?>" class="btn btn-ni btn-sm"
+          <?php // akad=MUSYAROKAH: cetak_approval.php (dipakai juga menu Wakalah) hanya mencetak status_app MUSYAROKAH ?>
+          <a href="<?php echo $approval; ?>?code_kel=<?php echo urlencode($kode); ?>&amp;akad=MUSYAROKAH" class="btn btn-ni btn-sm"
              data-konfirmasi="Apakah Anda yakin akan melakukan Cetak Approval ?">Cetak</a>
         </td>
         <td class="text-center">
