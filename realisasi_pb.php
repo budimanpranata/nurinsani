@@ -18,6 +18,9 @@
  * Perbaikan 2026-11-21 (perintah user, §17): jenis PB dari form pb_list.php (sesi hanya untuk form lama tanpa jenis);
  * jenis di luar Debet/Kredit x pokok/wajib ditolak tanpa proses.
  * Rekening, nominal, TYPE, dan isi data untuk PB yang berhasil tidak berubah.
+ * 2026-12-03 (perintah user, §116): hasil per anggota dikumpulkan lalu ditampilkan SATU ringkasan (notif_pergi) sebelum
+ * kembali ke pb_kel.php. Dulu notif_pesan per anggota (SweetAlert, tidak menahan) langsung tertimpa pindah halaman,
+ * sehingga pesan sukses maupun gagal tidak pernah terlihat.
  */
 require_once __DIR__ . '/inc/notif.php';
 session_start();
@@ -77,11 +80,14 @@ if ($checbox && !(in_array((string) $baki, array('Debet', 'Kredit'), true) && in
 	exit;
 }
 if ($checbox) {
+	$pb_berhasil = array();
+	$pb_gagal = array();
 	for ($i=0; $i <sizeof($checbox);$i++){
 		$kkel = db_satu("select no_anggota,code_kel,cif,unit,Cust_Short_name,cao FROM loan where  cif =?", 's', (string) $checbox[$i]);
 		$code_kel = $kkel ? $kkel['code_kel'] : null;
 		$cif = $kkel ? $kkel['cif'] : null;
 		$ciff = $cif;
+		$cif_teks = $cif !== null ? (string) $cif : (string) $checbox[$i]; // untuk ringkasan
 		$unit = $kkel ? $kkel['unit'] : null;
 		// nominal milik anggota ini (form mengirim bulat[CIF])
 		$nominal = isset($nom[(string) $checbox[$i]]) ? $nom[(string) $checbox[$i]] : null;
@@ -105,7 +111,7 @@ if ($checbox) {
 			$terkunci = $k && (int) $k['ok'] === 1;
 		}
 		if (compat_num($nominal) > 0 && !$terkunci) {
-			notif_pesan("Pemindah Bukuan an $cif GAGAL: data anggota sedang diproses, coba lagi");
+			$pb_gagal[] = "CIF $cif_teks: data anggota sedang diproses, coba lagi";
 			continue;
 		}
 		if (compat_num($nominal) > 0) {
@@ -118,9 +124,9 @@ if ($checbox) {
 		if (compat_num($nominal)==0){
 			$data=0;
 		}elseif (compat_num($nominal) < 0){
-			notif_pesan("Pemindah Bukuan an $cif GAGAL: nominal tidak boleh minus");
+			$pb_gagal[] = "CIF $cif_teks: nominal tidak boleh minus";
 		}elseif (compat_num($nominal) > $saldo_sumber){
-			notif_pesan("Pemindah Bukuan an $cif GAGAL: nominal " . number_format(compat_num($nominal)) . " melebihi saldo $nama_sumber " . number_format($saldo_sumber));
+			$pb_gagal[] = "CIF $cif_teks: nominal " . number_format(compat_num($nominal)) . " melebihi saldo $nama_sumber " . number_format($saldo_sumber);
 		}else{
 			$cao = $kkel ? $kkel['cao'] : null;
 			$norek = $kkel ? $kkel['no_anggota'] : null;
@@ -178,10 +184,10 @@ if ($checbox) {
 				foreach (array('simpanan_pokok', 'simpanan_wajib', 'jurnal_masuk') as $t_myisam) {
 					db_jalankan("DELETE FROM $t_myisam WHERE kode_transaksi = ?", 's', (string) $kode_trans);
 				}
-				notif_pesan("Pemindah Bukuan an $cif GAGAL, data tidak disimpan");
+				$pb_gagal[] = "CIF $cif_teks: GAGAL, data tidak disimpan";
 			} else {
 				mysqli_commit(db_ni());
-				notif_pesan("Pemindah Bukuan an ".addslashes((string) $cif)." Suksess");
+				$pb_berhasil[] = "CIF $cif_teks Suksess";
 			}
 		}
 		if ($terkunci) {
@@ -189,7 +195,19 @@ if ($checbox) {
 		}
 	}
 
-	echo "<script language='javascript'>document.location.href='pb_kel.php'</script>";
+	// 2026-12-03 (§116): satu ringkasan, kembali ke pb_kel.php setelah OK (dulu langsung pindah, pesan hilang)
+	if (!$pb_berhasil && !$pb_gagal) {
+		notif_pergi('Tidak ada anggota yang diproses (nominal 0).', 'pb_kel.php', 'info');
+	} else {
+		$ringkas = 'Pemindahbukuan selesai: ' . count($pb_berhasil) . ' anggota berhasil.';
+		if ($pb_berhasil) {
+			$ringkas .= "\n- " . implode("\n- ", $pb_berhasil);
+		}
+		if ($pb_gagal) {
+			$ringkas .= "\nGagal " . count($pb_gagal) . " anggota:\n- " . implode("\n- ", $pb_gagal);
+		}
+		notif_pergi($ringkas, 'pb_kel.php', $pb_gagal ? ($pb_berhasil ? 'warning' : 'error') : 'success');
+	}
 
 }else {
 			notif_pergi('anda belum memilih data.', 'pb_kel.php');
