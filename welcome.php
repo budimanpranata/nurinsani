@@ -35,7 +35,9 @@ if ($user) {
     $cek_os = db_satu("SELECT sum(os) as os ,sum(saldo_margin) as saldo_margin FROM loan  WHERE unit  =? group by unit order by unit", 's', (string) $userid);
     $os = $cek_os && $cek_os['os'] !== null ? (string) $cek_os['os'] : null;
     $margin = $cek_os && $cek_os['saldo_margin'] !== null ? (string) $cek_os['saldo_margin'] : null;
-    $coa_os = compat_num(neraca_home('1411000')) + compat_num(neraca_home('1413000'));
+    // 2026-12-03 (perintah user): Outstanding juga dibandingkan dengan 1472000 Pembiayaan Musyarakah (os loan sudah
+    // termasuk pembiayaan musyarakah); dulu hanya 1411000+1413000 (piutang murabahah)
+    $coa_os = compat_num(neraca_home('1411000')) + compat_num(neraca_home('1413000')) + compat_num(neraca_home('1472000'));
     $coa_margin = neraca_home('1423000');
 
     // 2026-11-21 (perintah user, PEKERJAAN_TERTUNDA §21): nominatif simpanan pokok/wajib = total simpanan_pokok /

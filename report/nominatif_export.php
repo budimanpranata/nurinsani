@@ -275,16 +275,18 @@ if ($aksi === 'rakit') {
     }
     // pembanding neraca (permintaan user 2026-10-31), pemetaan sama dengan Home:
     //   saldo pinjaman (os) <-> 1411000 + 1413000 (piutang murabahah, normal debet)
+    //                          + 1472000 (pembiayaan musyarakah, normal debet; 2026-12-03 perintah user)
     //   saldo margin       <-> 1423000
     // nilai neraca = saldo_akhir tabel_master apa adanya (perintah user); selisih = nominatif - saldo_akhir
     $neraca = array();
     // EOM (2026-11-21): tabel_master berisi saldo hari ini, bukan akhir bulan -> pembanding neraca tidak ditampilkan ('-')
-    $baris_neraca = empty($meta['periode']) ? db_semua("select kode_rekening, saldo_akhir from tabel_master where unit=? and kode_rekening in ('1411000','1413000','1423000')", 's', $meta['unit']) : array();
+    $baris_neraca = empty($meta['periode']) ? db_semua("select kode_rekening, saldo_akhir from tabel_master where unit=? and kode_rekening in ('1411000','1413000','1423000','1472000')", 's', $meta['unit']) : array();
     foreach ($baris_neraca as $n) {
         $neraca[(string) $n['kode_rekening']] = compat_num($n['saldo_akhir']);
     }
-    $neraca_os = isset($neraca['1411000']) || isset($neraca['1413000'])
-        ? (isset($neraca['1411000']) ? $neraca['1411000'] : 0) + (isset($neraca['1413000']) ? $neraca['1413000'] : 0) : null;
+    $neraca_os = isset($neraca['1411000']) || isset($neraca['1413000']) || isset($neraca['1472000'])
+        ? (isset($neraca['1411000']) ? $neraca['1411000'] : 0) + (isset($neraca['1413000']) ? $neraca['1413000'] : 0)
+          + (isset($neraca['1472000']) ? $neraca['1472000'] : 0) : null;
     $neraca_margin = isset($neraca['1423000']) ? $neraca['1423000'] : null;
     $baris_rk = function ($nama, $coa, $nominatif, $nilai_neraca) {
         return array('nama' => $nama, 'coa' => $coa, 'nominatif' => $nominatif, 'neraca' => $nilai_neraca,
@@ -293,7 +295,7 @@ if ($aksi === 'rakit') {
     jawab_json(array('unduh' => 'nominatif_export.php?aksi=unduh&job=' . basename($meta['dir']), 'jumlah' => $rk[0],
         'ringkasan_kolom' => array(array('nama', 'Keterangan'), array('nominatif', 'Nominatif'), array('neraca', 'Neraca (pembanding)'), array('selisih', 'Selisih')),
         'ringkasan' => array(
-            $baris_rk('Saldo Pinjaman (OS)', '1411000+1413000', $rk[2], $neraca_os),
+            $baris_rk('Saldo Pinjaman (OS)', '1411000+1413000+1472000', $rk[2], $neraca_os),
             $baris_rk('Saldo Margin', '1423000', $rk[4], $neraca_margin),
             array('nama' => 'Saldo OS (pokok)', 'nominatif' => $rk[3], 'neraca' => null, 'selisih' => null),
             array('nama' => 'Plafond', 'nominatif' => $rk[1], 'neraca' => null, 'selisih' => null),

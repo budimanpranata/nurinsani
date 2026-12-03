@@ -5,6 +5,7 @@
  *   Rekap : export .xlsx bertahap dengan indikator progres (report/nominatif_export.php, assets/app/export_xlsx.js);
  *           total nominatif + neraca pembanding tampil di jendela progres, baris TOTAL di file.
  *   Neraca pembanding (CURRENT): OS <-> 1411000+1413000, sama dengan Home (permintaan user 2026-10-31).
+ *   2026-12-03 (perintah user): + 1472000 Pembiayaan Musyarakah (OS nominatif sudah termasuk pembiayaan musyarakah).
  * Pencarian dan isian sesi sama dengan versi lama; hanya tampilan, query (prepared statement), dan cara export yang berubah.
  * 2026-11-21 (perintah user, §25 A1): Total NOA / Outstanding hanya pembiayaan os > 0 (sama dengan export; dulu termasuk
  * os 0 dan os minus).
@@ -49,8 +50,9 @@ if (isset($_POST['search'])) {
         // 2026-11-21 (perintah user, §25 A1): hanya pembiayaan aktif (os > 0), sama dengan export. Dulu semua loan unit
         // (termasuk os 0 / lunas dan os minus) ikut dihitung: unit 001 NOA 10.150 di layar vs 1.447 di export.
         $hasil = db_semua("Select COUNT(loan.cif) AS NOA,SUM(os) AS os, unit From loan where unit =? and os > 0 Group By unit Order By unit", 's', (string) $unit);
-        // neraca pembanding (permintaan user 2026-10-31), pemetaan sama dengan Home: OS <-> 1411000+1413000
-        $nr = db_satu("select sum(saldo_akhir) as n, count(*) as ada from tabel_master where unit=? and kode_rekening in ('1411000','1413000')", 's', (string) $unit);
+        // neraca pembanding (permintaan user 2026-10-31), pemetaan sama dengan Home: OS <-> 1411000+1413000;
+        // 2026-12-03 (perintah user): + 1472000 Pembiayaan Musyarakah
+        $nr = db_satu("select sum(saldo_akhir) as n, count(*) as ada from tabel_master where unit=? and kode_rekening in ('1411000','1413000','1472000')", 's', (string) $unit);
         $neraca_os = $nr && $nr['ada'] > 0 ? compat_num($nr['n']) : null;
     } else {
         // 2026-11-21 (perintah user, §25): hanya unit user (dulu semua unit tampil); rentang tanggal sama dengan export
@@ -117,7 +119,7 @@ halaman_awal('Nominative Pembiayaan');
         <th class="text-center">Branch</th>
         <th class="text-end">Total NOA</th>
         <th class="text-end">Total Outstanding</th>
-        <th class="text-end">Neraca OS<div class="small fw-normal">1411000+1413000 (pembanding)</div></th>
+        <th class="text-end">Neraca OS<div class="small fw-normal">1411000+1413000+1472000 (pembanding)</div></th>
         <th class="text-end">Selisih</th>
         <th class="text-center">Export</th>
       </tr>

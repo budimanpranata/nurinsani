@@ -15,6 +15,7 @@
  * (versi lama: join tunggakan ke setiap loan dalam satu query besar per sheet).
  * Tambahan (permintaan user): baris TOTAL tiap sheet, ringkasan di jendela progres dengan neraca pembanding
  * Saldo Pinjaman <-> 1411000+1413000 (saldo_akhir apa adanya).
+ * 2026-12-03 (perintah user): + 1472000 Pembiayaan Musyarakah (saldo pinjaman sudah termasuk pembiayaan musyarakah).
  */
 session_start();
 require_once __DIR__ . '/../inc/cek_login.php';
@@ -243,10 +244,11 @@ if ($aksi === 'rakit') {
     if (!xlsx_rakit_banyak($berkas, $sheets)) {
         jawab_json(array('pesan' => 'Gagal membuat file xlsx.'), 500);
     }
-    // neraca pembanding untuk total semua kolek: saldo pinjaman <-> 1411000+1413000 (saldo_akhir apa adanya, sama dengan Home)
-    $nr = db_satu("select sum(saldo_akhir) as n, count(*) as ada from tabel_master where unit=? and kode_rekening in ('1411000','1413000')", 's', $meta['unit']);
+    // neraca pembanding untuk total semua kolek: saldo pinjaman <-> 1411000+1413000+1472000 (saldo_akhir apa adanya, sama
+    // dengan Home; 1472000 Pembiayaan Musyarakah ditambahkan 2026-12-03, perintah user)
+    $nr = db_satu("select sum(saldo_akhir) as n, count(*) as ada from tabel_master where unit=? and kode_rekening in ('1411000','1413000','1472000')", 's', $meta['unit']);
     $neraca = $nr && $nr['ada'] > 0 ? compat_num($nr['n']) : null;
-    $ringkasan[] = array('nama' => 'TOTAL', 'coa' => '1411000+1413000', 'rekening' => $jml[0], 'plafond' => $jml[1], 'os' => $jml[2],
+    $ringkasan[] = array('nama' => 'TOTAL', 'coa' => '1411000+1413000+1472000', 'rekening' => $jml[0], 'plafond' => $jml[1], 'os' => $jml[2],
         'saldo_os' => $jml[3], 'margin' => $jml[4], 'tunggak_pokok' => $jml[5], 'tunggak_margin' => $jml[6],
         'neraca' => $neraca, 'selisih' => $neraca === null ? null : $jml[2] - $neraca);
     jawab_json(array('unduh' => 'ppap_export.php?aksi=unduh&job=' . basename($meta['dir']), 'jumlah' => $jml[0],
